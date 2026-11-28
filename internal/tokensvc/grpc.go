@@ -34,19 +34,19 @@ func NewGRPCServer(svc *Service, signer *jwtutil.Signer, log *slog.Logger) *GRPC
 	}
 }
 
-func (g *GRPCServer) IssueTokens(ctx context.Context, req *tokenv1.IssueTokensRequest) (*tokenv1.IssueTokensRequest, error) {
+func (g *GRPCServer) IssueTokens(ctx context.Context, req *tokenv1.IssueTokensRequest) (*tokenv1.IssueTokensResponse, error) {
 	userID, err := uuid.Parse(req.GetUserId())
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
 	}
-	pair, err := g.svc.issue(ctx, userID, req.GetRole())
+	pair, err := g.svc.Issue(ctx, userID, req.GetRole())
 	if err != nil {
 		return nil, g.toStatus(err)
 	}
-	return &tokenv1.IssueTokensRequest{Tokens: toProto(pair)}, nil
+	return &tokenv1.IssueTokensResponse{Tokens: toProto(pair)}, nil
 }
 
-func (g *GRPCServer) RefreshTokens(ctx context.Context, req *tokenv1.RevokeTokenRequest) (tokenv1.RefreshTokensResponse, error) {
+func (g *GRPCServer) RefreshTokens(ctx context.Context, req *tokenv1.RefreshTokensRequest) (*tokenv1.RefreshTokensResponse, error) {
 	if req.GetRefreshToken() == "" {
 		return nil, status.Error(codes.InvalidArgument, "refresh_token is required")
 	}
@@ -64,7 +64,7 @@ func (g *GRPCServer) RevokeToken(ctx context.Context, req *tokenv1.RevokeTokenRe
 	return &tokenv1.RevokeTokenResponse{}, nil
 }
 
-func (g *GRPCServer) RevokeUser(ctx context.Context, req tokenv1.RevokeUserRequest) (*tokenv1.RevokeUserResponse, error) {
+func (g *GRPCServer) RevokeUser(ctx context.Context, req *tokenv1.RevokeUserRequest) (*tokenv1.RevokeUserResponse, error) {
 	userID, err := uuid.Parse(req.GetUserId())
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
@@ -82,7 +82,7 @@ func (g *GRPCServer) GetPublicKeys(context.Context, *tokenv1.GetPublicKeysReques
 func (g *GRPCServer) toStatus(err error) error {
 	switch {
 	case errors.Is(err, ErrInvalidRefresh):
-		return status.Error(codes.Unauthenticated, "invalid refresh tokens")
+		return status.Error(codes.Unauthenticated, "invalid refresh token")
 	case errors.Is(err, ErrInvalidArgument):
 		return status.Error(codes.InvalidArgument, err.Error())
 	default:
@@ -93,9 +93,9 @@ func (g *GRPCServer) toStatus(err error) error {
 
 func toProto(p *TokenPair) *tokenv1.TokenPair {
 	return &tokenv1.TokenPair{
-		AccessToken: p.AccessToken,
-		RefreshToken: p.RefreshToken,
-		AccessExpiresAt: timestamppb.New(p.AccessExpiresAt),
+		AccessToken:      p.AccessToken,
+		RefreshToken:     p.RefreshToken,
+		AccessExpiresAt:  timestamppb.New(p.AccessExpiresAt),
 		RefreshExpiresAt: timestamppb.New(p.RefreshExpiresAt),
 	}
 }

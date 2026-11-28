@@ -25,7 +25,7 @@ func main() {
 	}
 }
 
-func run(log slog.Logger) error {
+func run(log *slog.Logger) error {
 	cfg, err := config.LoadTokenSvc()
 	if err != nil {
 		return err
