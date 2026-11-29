@@ -18,6 +18,9 @@ type Gateway struct {
 	SessionTTL    time.Duration `env:"SESSION_TTL" envDefault:"24h"`
 	SessionMaxAge time.Duration `env:"SESSION_MAX_AGE" envDefault:"720h"`
 
+	AdminEmail    string `env:"ADMIN_EMAIL"`
+	AdminPassword string `env:"ADMIN_PASSWORD"`
+
 	GitHubClientID     string `env:"GITHUB_CLIENT_ID"`
 	GitHubClientSecret string `env:"GITHUB_CLIENT_SECRET"`
 	GitHubRedirectURL  string `env:"GITHUB_REDIRECT_URL"`
@@ -30,7 +33,10 @@ func (c *Gateway) GitHubEnabled() bool {
 func LoadGateway() (*Gateway, error) {
 	var c Gateway
 	if err := env.ParseWithOptions(&c, env.Options{Prefix: "GATEWAY_"}); err != nil {
-		return nil, fmt.Errorf("parse gateway config %w", err)
+		return nil, fmt.Errorf("parse gateway config: %w", err)
+	}
+	if (c.AdminEmail == "") != (c.AdminPassword == "") {
+		return nil, errors.New("gateway config: ADMIN_EMAIL and ADMIN_PASSWORD must be set together")
 	}
 	return &c, nil
 }
