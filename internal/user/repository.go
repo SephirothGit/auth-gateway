@@ -13,16 +13,16 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("user: not found")
+	ErrNotFound   = errors.New("user: not found")
 	ErrEmailTaken = errors.New("user: email already taken")
 )
 
 type User struct {
-	ID uuid.UUID
-	Email string
+	ID           uuid.UUID
+	Email        string
 	PasswordHash *string // nil у юзеров пришедших через Oauth
-	Role string
-	CreatedAt time.Time
+	Role         string
+	CreatedAt    time.Time
 }
 
 type Repositiry struct {
@@ -54,7 +54,7 @@ func scan(row pgx.Row) (*User, error) {
 // Creates usual user
 func (r *Repositiry) Create(ctx context.Context, email, passwordHash string) (*User, error) {
 	u, err := scan(r.pool.QueryRow(ctx, `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING`+columns,
-	email, passwordHash))
+		email, passwordHash))
 
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
