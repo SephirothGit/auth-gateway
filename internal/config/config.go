@@ -24,6 +24,8 @@ type Gateway struct {
 	GitHubClientID     string `env:"GITHUB_CLIENT_ID"`
 	GitHubClientSecret string `env:"GITHUB_CLIENT_SECRET"`
 	GitHubRedirectURL  string `env:"GITHUB_REDIRECT_URL"`
+
+	AllowedOrigins []string `env:"ALLOWED_ORIGINS" envSeparator:"," envDefault:"http://localhost:8080"`
 }
 
 func (c *Gateway) GitHubEnabled() bool {
