@@ -18,19 +18,19 @@ import (
 var ErrNotFound = errors.New("sessions: not found")
 
 type Data struct {
-	UserID uuid.UUID `json:"user_id"`
-	Role string `json:"role"`
+	UserID    uuid.UUID `json:"user_id"`
+	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
 type Store struct {
-	rdb *redis.Client
-	ttl time.Duration
+	rdb    *redis.Client
+	ttl    time.Duration
 	maxAge time.Duration
-	now func() time.Time
+	now    func() time.Time
 }
 
-func NewStore(rdb *redis.Client, ttl, maxAge time.Duration) *Store {	
+func NewStore(rdb *redis.Client, ttl, maxAge time.Duration) *Store {
 	return &Store{rdb: rdb, ttl: ttl, maxAge: maxAge, now: time.Now}
 }
 
@@ -51,8 +51,8 @@ func (s *Store) Create(ctx context.Context, userID uuid.UUID, role string) (stri
 	_, err = s.rdb.TxPipelined(ctx, func(p redis.Pipeliner) error {
 		p.Set(ctx, sessKey(h), data, ttl)
 		p.SAdd(ctx, idxKey(userID), h)
-	p.Expire(ctx, idxKey(userID), s.maxAge)
-	return nil
+		p.Expire(ctx, idxKey(userID), s.maxAge)
+		return nil
 	})
 	if err != nil {
 		return "", fmt.Errorf("session: create: %w", err)
@@ -61,7 +61,7 @@ func (s *Store) Create(ctx context.Context, userID uuid.UUID, role string) (stri
 }
 
 func (s *Store) Get(ctx context.Context, raw string) (*Data, error) {
-	d, err := s.load(ctx, raw)
+	d, err := s.Load(ctx, raw)
 	if err != nil {
 		return nil, err
 	}
@@ -130,6 +130,6 @@ func hashID(raw string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func sessKey(hash string) string {return "sess:" + hash}
+func sessKey(hash string) string { return "sess:" + hash }
 
-func idxKey(userID uuid.UUID) string {return "user_sessions:" + userID.String()}
+func idxKey(userID uuid.UUID) string { return "user_sessions:" + userID.String() }
