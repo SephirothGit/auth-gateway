@@ -9,7 +9,7 @@ import (
 )
 
 type Gateway struct {
-	HTTPAddr      string        `env:"HTTP_ADDR" envDefault":8080"`
+	HTTPAddr      string        `env:"HTTP_ADDR" envDefault:":8080"`
 	DatabaseURL   string        `env:"DATABASE_URL,required,notEmpty"`
 	RedisAddr     string        `env:"REDIS_ADDR,required,notEmpty"`
 	RedisPassword string        `env:"REDIS_PASSWORD"`

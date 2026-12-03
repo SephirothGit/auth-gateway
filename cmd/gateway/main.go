@@ -1,0 +1,89 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/SephirothGit/auth-gateway/internal/config"
+	"github.com/SephirothGit/auth-gateway/internal/db"
+	"github.com/SephirothGit/auth-gateway/internal/httpapi"
+	"github.com/SephirothGit/auth-gateway/internal/session"
+	"github.com/SephirothGit/auth-gateway/internal/user"
+)
+
+func main() {
+	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	if err := run(log); err != nil {
+		log.Error("fatal", "err", err)
+		os.Exit(1)
+	}
+}
+
+func run(log *slog.Logger) error {
+	cfg, err := config.LoadGateway()
+	if err != nil {
+		return err
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	rdb, err := db.ConnectRedis(ctx, cfg.RedisAddr, cfg.RedisPassword)
+	if err != nil {
+		return err
+	}
+	defer rdb.Close()
+
+	users := user.NewRepository(pool)
+	if err := user.BootstrapAdmin(ctx, users, cfg.AdminEmail, cfg.AdminPassword, log); err != nil {
+		return err
+	}
+	sessions := session.NewStore(rdb, cfg.SessionTTL, cfg.SessionMaxAge)
+
+	api := httpapi.NewServer(users, sessions, httpapi.Options{
+		CookieSecure:   cfg.CookieSecure,
+		CookieMaxAge:   cfg.SessionMaxAge,
+		AllowedOrigins: cfg.AllowedOrigins,
+	}, log)
+
+	srv := &http.Server{
+		Addr:              cfg.HTTPAddr,
+		Handler:           api.Router(),
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      15 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		log.Info("gateway listening", "addr", cfg.HTTPAddr)
+		errCh <- srv.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if errors.Is(err, http.ErrServerClosed) {
+			return nil
+		}
+		return err
+	case <-ctx.Done():
+	}
+
+	log.Info("shutting down")
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return srv.Shutdown(shutdownCtx)
+}

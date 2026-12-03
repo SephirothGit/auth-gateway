@@ -48,7 +48,7 @@ func Hash(plain string) (string, error) {
 	key := argon2.IDKey([]byte(plain), salt, timeCost, memoryKiB, threads, keyLen)
 
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, memoryKiB, timeCost,
-		threads, base64.RawStdEncoding.EncodeToString(salt), base64.RawURLEncoding.EncodeToString(key)), nil
+		threads, base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key)), nil
 }
 
 func Verify(plain, encoded string) (bool, error) {
@@ -58,7 +58,7 @@ func Verify(plain, encoded string) (bool, error) {
 	}
 
 	var version int
-	if _, err := fmt.Scanf(parts[2], "v=%d", &version); err != nil || version != argon2.Version {
+	if _, err := fmt.Sscanf(parts[2], "v=%d", &version); err != nil || version != argon2.Version {
 		return false, ErrInvalidHash
 	}
 
@@ -66,7 +66,7 @@ func Verify(plain, encoded string) (bool, error) {
 		mem, t uint32
 		p      uint8
 	)
-	if _, err := fmt.Scanf(parts[3], "m=%d,t=%d,p=%d", &mem, &t, &p); err != nil {
+	if _, err := fmt.Sscanf(parts[3], "m=%d,t=%d,p=%d", &mem, &t, &p); err != nil {
 		return false, ErrInvalidHash
 	}
 
