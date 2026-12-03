@@ -10,7 +10,7 @@ import (
 )
 
 // Creates first admin if not exist
-func BootstrapAdmin(ctx context.Context, repo *Repositiry, email, plain string, log *slog.Logger) error {
+func BootstrapAdmin(ctx context.Context, repo *Repository, email, plain string, log *slog.Logger) error {
 	if email == "" {
 		return nil
 	}

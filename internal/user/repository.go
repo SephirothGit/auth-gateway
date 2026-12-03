@@ -25,12 +25,12 @@ type User struct {
 	CreatedAt    time.Time
 }
 
-type Repositiry struct {
+type Repository struct {
 	pool *pgxpool.Pool
 }
 
-func NewRepository(pool *pgxpool.Pool) *Repositiry {
-	return &Repositiry{pool: pool}
+func NewRepository(pool *pgxpool.Pool) *Repository {
+	return &Repository{pool: pool}
 }
 
 func NormalizeEmail(s string) string {
@@ -52,7 +52,7 @@ func scan(row pgx.Row) (*User, error) {
 }
 
 // Creates usual user
-func (r *Repositiry) Create(ctx context.Context, email, passwordHash string) (*User, error) {
+func (r *Repository) Create(ctx context.Context, email, passwordHash string) (*User, error) {
 	u, err := scan(r.pool.QueryRow(ctx, `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING`+columns,
 		email, passwordHash))
 
@@ -63,17 +63,17 @@ func (r *Repositiry) Create(ctx context.Context, email, passwordHash string) (*U
 	return u, err
 }
 
-func (r *Repositiry) GetByEmail(ctx context.Context, email string) (*User, error) {
+func (r *Repository) GetByEmail(ctx context.Context, email string) (*User, error) {
 	return scan(r.pool.QueryRow(ctx,
 		`SELECT`+columns+`FROM users WHERE lower(email) = lower($1)`, email))
 }
 
-func (r *Repositiry) GetByID(ctx context.Context, id uuid.UUID) (*User, error) {
+func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*User, error) {
 	return scan(r.pool.QueryRow(ctx, `SELECT`+columns+`FROM users WHERE id = $1`, id))
 }
 
 // Creates admin
-func (r *Repositiry) CreateAdmin(ctx context.Context, email, passwordHash string) (bool, error) {
+func (r *Repository) CreateAdmin(ctx context.Context, email, passwordHash string) (bool, error) {
 	tag, err := r.pool.Exec(ctx, `
 	INSERT INTO users (email, password_hash, role) VALUES ($1, $2, 'admin')
 	ON CONFLICT(lower(email)) DO NOTHING`, email, passwordHash)
