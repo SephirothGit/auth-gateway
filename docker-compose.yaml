@@ -25,3 +25,25 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  migrate-gateway:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.migrate
+    image: auth-gateway-migrate
+    command: ["[-dir]", "/migrations/gateway", "postgres", "postgres://gateway:${GATEWAY_DB_PASSWORD}@postgres:5432/gateway?sslmode=disable", "up"]
+    depends_on:
+       postgres:
+         condition: service_healthy
+    restart: no
+
+  migrate-tokensvc:
+    build:
+      context: .
+      dockerfile: /deploy/Dockerfile.migrate
+    image: auth-gateway-migrate
+    command: ["-dir", "migrations/tokensvc", "postgres", "postgres://tokensvc:${TOKENSVC_DB_PASSWORD}@postgres:5432/tokensvc?sslmode=disable", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: no
