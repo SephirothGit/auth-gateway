@@ -10,7 +10,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -31,19 +31,21 @@ services:
       context: .
       dockerfile: deploy/Dockerfile.migrate
     image: auth-gateway-migrate
-    command: ["[-dir]", "/migrations/gateway", "postgres", "postgres://gateway:${GATEWAY_DB_PASSWORD}@postgres:5432/gateway?sslmode=disable", "up"]
+    command: ["-dir", "/migrations/gateway", "postgres", "postgres://gateway:${GATEWAY_DB_PASSWORD}@postgres:5432/gateway?sslmode=disable", "up"]
     depends_on:
-       postgres:
-         condition: service_healthy
+      postgres:
+        condition: service_healthy
     restart: no
 
   migrate-tokensvc:
     build:
       context: .
-      dockerfile: /deploy/Dockerfile.migrate
+      dockerfile: deploy/Dockerfile.migrate
     image: auth-gateway-migrate
-    command: ["-dir", "migrations/tokensvc", "postgres", "postgres://tokensvc:${TOKENSVC_DB_PASSWORD}@postgres:5432/tokensvc?sslmode=disable", "up"]
+    command: ["-dir", "/migrations/tokensvc", "postgres", "postgres://tokensvc:${TOKENSVC_DB_PASSWORD}@postgres:5432/tokensvc?sslmode=disable", "up"]
     depends_on:
       postgres:
         condition: service_healthy
     restart: no
+volumes:
+  pgdata:
