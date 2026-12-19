@@ -65,7 +65,7 @@ func (r *Repository) Create(ctx context.Context, email, passwordHash string) (*U
 
 func (r *Repository) GetByEmail(ctx context.Context, email string) (*User, error) {
 	return scan(r.pool.QueryRow(ctx,
-		`SELECT`+columns+`FROM users WHERE lower(email) = lower($1)`, email))
+		`SELECT `+columns+`FROM users WHERE lower(email) = lower($1)`, email))
 }
 
 func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*User, error) {
