@@ -53,7 +53,7 @@ func scan(row pgx.Row) (*User, error) {
 
 // Creates usual user
 func (r *Repository) Create(ctx context.Context, email, passwordHash string) (*User, error) {
-	u, err := scan(r.pool.QueryRow(ctx, `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING`+columns,
+	u, err := scan(r.pool.QueryRow(ctx, `INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING `+columns,
 		email, passwordHash))
 
 	var pgErr *pgconn.PgError
@@ -69,7 +69,7 @@ func (r *Repository) GetByEmail(ctx context.Context, email string) (*User, error
 }
 
 func (r *Repository) GetByID(ctx context.Context, id uuid.UUID) (*User, error) {
-	return scan(r.pool.QueryRow(ctx, `SELECT`+columns+`FROM users WHERE id = $1`, id))
+	return scan(r.pool.QueryRow(ctx, `SELECT `+columns+` FROM users WHERE id = $1`, id))
 }
 
 // Creates admin
