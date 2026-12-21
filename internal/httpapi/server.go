@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/SephirothGit/auth-gateway/internal/session"
+	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
 	"github.com/SephirothGit/auth-gateway/internal/user"
 )
 
@@ -24,18 +25,19 @@ type Options struct {
 
 type Server struct {
 	users    *user.Repository
+	tokens   *tokenclient.Client
 	sessions *session.Store
 	opts     Options
 	origins  map[string]struct{}
 	log      *slog.Logger
 }
 
-func NewServer(users *user.Repository, sessions *session.Store, opts Options, log *slog.Logger) *Server {
+func NewServer(users *user.Repository, tokens *tokenclient.Client, sessions *session.Store, opts Options, log *slog.Logger) *Server {
 	origins := make(map[string]struct{}, len(opts.AllowedOrigins))
 	for _, o := range opts.AllowedOrigins {
 		origins[o] = struct{}{}
 	}
-	return &Server{users: users, sessions: sessions, opts: opts, origins: origins, log: log}
+	return &Server{users: users, tokens: tokens, sessions: sessions, opts: opts, origins: origins, log: log}
 }
 
 func (s *Server) Router() *gin.Engine {
@@ -49,6 +51,8 @@ func (s *Server) Router() *gin.Engine {
 
 	auth := r.Group("/auth")
 	auth.POST("/register", s.register)
+	auth.POST("/token", s.issueTokens)
+	auth.POST("refresh", s.refreshTokens)
 	auth.POST("/login", s.login)
 	auth.POST("/logout", s.logout)
 

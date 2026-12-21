@@ -14,6 +14,7 @@ import (
 	"github.com/SephirothGit/auth-gateway/internal/db"
 	"github.com/SephirothGit/auth-gateway/internal/httpapi"
 	"github.com/SephirothGit/auth-gateway/internal/session"
+	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
 	"github.com/SephirothGit/auth-gateway/internal/user"
 )
 
@@ -46,13 +47,19 @@ func run(log *slog.Logger) error {
 	}
 	defer rdb.Close()
 
+	tokens, err := tokenclient.Dial(cfg.TokenSvcAddr)
+	if err != nil {
+		return err
+	}
+	defer tokens.Close()
+
 	users := user.NewRepository(pool)
 	if err := user.BootstrapAdmin(ctx, users, cfg.AdminEmail, cfg.AdminPassword, log); err != nil {
 		return err
 	}
 	sessions := session.NewStore(rdb, cfg.SessionTTL, cfg.SessionMaxAge)
 
-	api := httpapi.NewServer(users, sessions, httpapi.Options{
+	api := httpapi.NewServer(users, tokens, sessions, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		CookieMaxAge:   cfg.SessionMaxAge,
 		AllowedOrigins: cfg.AllowedOrigins,

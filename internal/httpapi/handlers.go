@@ -74,46 +74,23 @@ func (s *Server) login(c *gin.Context) {
 		abortJSON(c, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	ctx := c.Request.Context()
-	email := user.NormalizeEmail(req.Email)
 
-	if errors.Is(password.Validate(req.Password), password.ErrTooLong) {
-		abortJSON(c, http.StatusUnauthorized, "invalid credentials")
-		return
-	}
-
-	u, err := s.users.GetByEmail(ctx, email)
-	if errors.Is(err, user.ErrNotFound) {
-		password.DummyVerify(req.Password)
+	u, err := s.authenticate(c.Request.Context(), req.Email, req.Password)
+	if errors.Is(err, errInvalidCredentials) {
 		abortJSON(c, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
 	if err != nil {
 		s.internal(c, err)
-		return
-	}
-	if u.PasswordHash == nil {
-		password.DummyVerify(req.Password)
-		abortJSON(c, http.StatusUnauthorized, "invalid credentials")
-		return
-	}
-
-	ok, err := password.Verify(req.Password, *u.PasswordHash)
-	if err != nil {
-		s.internal(c, err)
-		return
-	}
-	if !ok {
-		abortJSON(c, http.StatusUnauthorized, "invalid credentials")
 		return
 	}
 
 	if old, err := c.Cookie(cookieName); err == nil {
-		if err := s.sessions.Destroy(ctx, old); err != nil {
+		if err := s.sessions.Destroy(c.Request.Context(), old); err != nil {
 			s.log.Warn("destroy old session", "err", err)
 		}
 	}
-	id, err := s.sessions.Create(ctx, u.ID, u.Role)
+	id, err := s.sessions.Create(c.Request.Context(), u.ID, u.Role)
 	if err != nil {
 		s.internal(c, err)
 		return
