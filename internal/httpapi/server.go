@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
 	"github.com/SephirothGit/auth-gateway/internal/session"
 	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
 	"github.com/SephirothGit/auth-gateway/internal/user"
@@ -21,6 +22,9 @@ type Options struct {
 	CookieSecure   bool
 	CookieMaxAge   time.Duration
 	AllowedOrigins []string
+	LoginIP        *ratelimit.Limiter
+	LoginEmail     *ratelimit.Limiter
+	RegisterIP     *ratelimit.Limiter
 }
 
 type Server struct {

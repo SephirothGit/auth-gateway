@@ -75,6 +75,10 @@ func (s *Server) login(c *gin.Context) {
 		return
 	}
 
+	if !s.allowLogin(c, req.Email) {
+		return
+	}
+
 	u, err := s.authenticate(c.Request.Context(), req.Email, req.Password)
 	if errors.Is(err, errInvalidCredentials) {
 		abortJSON(c, http.StatusUnauthorized, "invalid credentials")

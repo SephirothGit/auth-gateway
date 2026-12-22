@@ -13,6 +13,7 @@ import (
 	"github.com/SephirothGit/auth-gateway/internal/config"
 	"github.com/SephirothGit/auth-gateway/internal/db"
 	"github.com/SephirothGit/auth-gateway/internal/httpapi"
+	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
 	"github.com/SephirothGit/auth-gateway/internal/session"
 	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
 	"github.com/SephirothGit/auth-gateway/internal/user"
@@ -63,6 +64,9 @@ func run(log *slog.Logger) error {
 		CookieSecure:   cfg.CookieSecure,
 		CookieMaxAge:   cfg.SessionMaxAge,
 		AllowedOrigins: cfg.AllowedOrigins,
+		LoginIP:        ratelimit.New(rdb, "rl:login:ip", 20, time.Minute),
+		LoginEmail:     ratelimit.New(rdb, "rl:login:email:", 5, 15*time.Minute),
+		RegisterIP:     ratelimit.New(rdb, "rl:register:ip:", 10, time.Hour),
 	}, log)
 
 	srv := &http.Server{
