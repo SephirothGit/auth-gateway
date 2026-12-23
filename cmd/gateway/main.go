@@ -13,6 +13,7 @@ import (
 	"github.com/SephirothGit/auth-gateway/internal/config"
 	"github.com/SephirothGit/auth-gateway/internal/db"
 	"github.com/SephirothGit/auth-gateway/internal/httpapi"
+	"github.com/SephirothGit/auth-gateway/internal/oauthlogin"
 	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
 	"github.com/SephirothGit/auth-gateway/internal/session"
 	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
@@ -60,6 +61,11 @@ func run(log *slog.Logger) error {
 	}
 	sessions := session.NewStore(rdb, cfg.SessionTTL, cfg.SessionMaxAge)
 
+	var github *oauthlogin.GitHub
+	if cfg.GitHubEnabled() {
+		github = oauthlogin.NewGitHub(rdb, cfg.GitHubClientID, cfg.GitHubClientSecret, cfg.GitHubRedirectURL)
+	}
+
 	api := httpapi.NewServer(users, tokens, sessions, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		CookieMaxAge:   cfg.SessionMaxAge,
@@ -67,6 +73,7 @@ func run(log *slog.Logger) error {
 		LoginIP:        ratelimit.New(rdb, "rl:login:ip", 20, time.Minute),
 		LoginEmail:     ratelimit.New(rdb, "rl:login:email:", 5, 15*time.Minute),
 		RegisterIP:     ratelimit.New(rdb, "rl:register:ip:", 10, time.Hour),
+		GitHub: github,
 	}, log)
 
 	srv := &http.Server{

@@ -7,6 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/SephirothGit/auth-gateway/internal/oauthlogin"
 	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
 	"github.com/SephirothGit/auth-gateway/internal/session"
 	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
@@ -25,6 +26,7 @@ type Options struct {
 	LoginIP        *ratelimit.Limiter
 	LoginEmail     *ratelimit.Limiter
 	RegisterIP     *ratelimit.Limiter
+	GitHub         *oauthlogin.GitHub
 }
 
 type Server struct {
@@ -59,6 +61,11 @@ func (s *Server) Router() *gin.Engine {
 	auth.POST("refresh", s.refreshTokens)
 	auth.POST("/login", s.login)
 	auth.POST("/logout", s.logout)
+
+	if s.opts.GitHub != nil {
+		auth.GET("/github/login", s.githubLogin)
+		auth.GET("/github/callback", s.githubCallback)
+	}
 
 	authed := auth.Group("", s.requireSession)
 	authed.GET("/me", s.me)
