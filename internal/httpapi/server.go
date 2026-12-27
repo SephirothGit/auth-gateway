@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/casbin/casbin/v2"
 	"github.com/gin-gonic/gin"
 
 	"github.com/SephirothGit/auth-gateway/internal/oauthlogin"
@@ -27,6 +28,7 @@ type Options struct {
 	LoginEmail     *ratelimit.Limiter
 	RegisterIP     *ratelimit.Limiter
 	GitHub         *oauthlogin.GitHub
+	Enforcer       *casbin.Enforcer
 }
 
 type Server struct {
@@ -49,27 +51,26 @@ func NewServer(users *user.Repository, tokens *tokenclient.Client, sessions *ses
 func (s *Server) Router() *gin.Engine {
 	gin.SetMode(gin.ReleaseMode)
 	r := gin.New()
-
 	_ = r.SetTrustedProxies(nil)
-	r.Use(gin.Recovery(), s.requestLog, limitBody, s.csrf)
+	r.Use(gin.Recovery(), s.requestLog, limitBody, s.csrf, s.authorize)
 
 	r.GET("/healthz", func(c *gin.Context) { c.String(http.StatusOK, "ok") })
 
 	auth := r.Group("/auth")
 	auth.POST("/register", s.register)
-	auth.POST("/token", s.issueTokens)
-	auth.POST("refresh", s.refreshTokens)
 	auth.POST("/login", s.login)
 	auth.POST("/logout", s.logout)
-
+	auth.POST("/token", s.issueTokens)
+	auth.POST("/refresh", s.refreshTokens)
+	auth.GET("/me", s.me)
+	auth.POST("/logout-all", s.logoutAll)
 	if s.opts.GitHub != nil {
 		auth.GET("/github/login", s.githubLogin)
 		auth.GET("/github/callback", s.githubCallback)
 	}
 
-	authed := auth.Group("", s.requireSession)
-	authed.GET("/me", s.me)
-	authed.POST("/logout-all", s.logoutAll)
+	admin := r.Group("/admin")
+	admin.PATCH("/users/:id/role", s.setUserRole)
 
 	return r
 }

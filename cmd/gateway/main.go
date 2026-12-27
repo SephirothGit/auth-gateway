@@ -15,9 +15,11 @@ import (
 	"github.com/SephirothGit/auth-gateway/internal/httpapi"
 	"github.com/SephirothGit/auth-gateway/internal/oauthlogin"
 	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
+	"github.com/SephirothGit/auth-gateway/internal/rbac"
 	"github.com/SephirothGit/auth-gateway/internal/session"
 	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
 	"github.com/SephirothGit/auth-gateway/internal/user"
+	"github.com/pckhoi/casbin-pgx-adapter/v3"
 )
 
 func main() {
@@ -66,6 +68,15 @@ func run(log *slog.Logger) error {
 		github = oauthlogin.NewGitHub(rdb, cfg.GitHubClientID, cfg.GitHubClientSecret, cfg.GitHubRedirectURL)
 	}
 
+	adapter, err := pgxadapter.NewAdapter(cfg.DatabaseURL, pgxadapter.WithConnectionPool(pool))
+	if err != nil {
+		return err
+	}
+	enforcer, err := rbac.NewEnforcer(adapter)
+	if err != nil {
+		return err
+	}
+
 	api := httpapi.NewServer(users, tokens, sessions, httpapi.Options{
 		CookieSecure:   cfg.CookieSecure,
 		CookieMaxAge:   cfg.SessionMaxAge,
@@ -73,7 +84,8 @@ func run(log *slog.Logger) error {
 		LoginIP:        ratelimit.New(rdb, "rl:login:ip", 20, time.Minute),
 		LoginEmail:     ratelimit.New(rdb, "rl:login:email:", 5, 15*time.Minute),
 		RegisterIP:     ratelimit.New(rdb, "rl:register:ip:", 10, time.Hour),
-		GitHub: github,
+		GitHub:         github,
+		Enforcer:       enforcer,
 	}, log)
 
 	srv := &http.Server{

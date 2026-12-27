@@ -53,6 +53,11 @@ func (c *Client) Refresh(ctx context.Context, raw string) (*Pair, error) {
 	return toPair(resp.GetTokens()), nil
 }
 
+func (c *Client) RevokeUser(ctx context.Context, userID uuid.UUID) error {
+	_, err := c.api.RevokeUser(ctx, &tokenv1.RevokeUserRequest{UserId: userID.String()})
+	return err
+}
+
 func toPair(t *tokenv1.TokenPair) *Pair {
 	return &Pair{
 		AccessToken:      t.GetAccessToken(),
