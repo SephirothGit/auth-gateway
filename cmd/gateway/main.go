@@ -19,7 +19,7 @@ import (
 	"github.com/SephirothGit/auth-gateway/internal/session"
 	"github.com/SephirothGit/auth-gateway/internal/tokenclient"
 	"github.com/SephirothGit/auth-gateway/internal/user"
-	"github.com/pckhoi/casbin-pgx-adapter/v3"
+	pgxadapter "github.com/pckhoi/casbin-pgx-adapter/v3"
 )
 
 func main() {
@@ -68,7 +68,11 @@ func run(log *slog.Logger) error {
 		github = oauthlogin.NewGitHub(rdb, cfg.GitHubClientID, cfg.GitHubClientSecret, cfg.GitHubRedirectURL)
 	}
 
-	adapter, err := pgxadapter.NewAdapter(cfg.DatabaseURL, pgxadapter.WithConnectionPool(pool))
+	adapter, err := pgxadapter.NewAdapter(
+		cfg.DatabaseURL,
+		pgxadapter.WithConnectionPool(pool),
+		pgxadapter.WithSkipTableCreate(),
+	)
 	if err != nil {
 		return err
 	}
