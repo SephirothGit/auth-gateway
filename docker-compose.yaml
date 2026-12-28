@@ -58,8 +58,14 @@ services:
     environment:
       TOKENSVC_DATABASE_URL: postgres://tokensvc_app:${TOKENSVC_APP_DB_PASSWORD}@postgres:5432/tokensvc?sslmode=disable
       TOKENSVC_SIGNING_KEY_PATH: /run/secrets/jwt_ed25519.pem
+      TOKENSVC_TLS_CERT: /run/secrets/tokensvc.pem
+      TOKENSVC_TLS_KEY: /run/secrets/tokensvc.key
+      TOKENSVC_TLS_CLIENT_CA: /run/secrets/ca.pem
     volumes:
       - ./jwt_ed25519.pem:/run/secrets/jwt_ed25519.pem:ro
+      - ./certs/tokensvc.pem:/run/secrets/tokensvc.pem:ro
+      - ./certs/tokensvc.key:/run/secrets/tokensvc.key:ro
+      - ./certs/ca.pem:/run/secrets/ca.pem:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -72,6 +78,10 @@ services:
       context: .
       dockerfile: deploy/Dockerfile.gateway
     image: auth-gateway-gateway
+    volumes:
+      - ./certs/gateway.pem:/run/secrets/gateway.pem:ro
+      - ./certs/gateway.key:/run/secrets/gateway.key:ro
+      - ./certs/ca.pem:/run/secrets/ca.pem:ro
     environment:
       GATEWAY_DATABASE_URL: postgres://gateway_app:${GATEWAY_APP_DB_PASSWORD}@postgres:5432/gateway?sslmode=disable
       GATEWAY_REDIS_ADDR: redis:6379
@@ -84,6 +94,9 @@ services:
       GATEWAY_GITHUB_CLIENT_ID: ${GATEWAY_GITHUB_CLIENT_ID}
       GATEWAY_GITHUB_CLIENT_SECRET: ${GATEWAY_GITHUB_CLIENT_SECRET}
       GATEWAY_GITHUB_REDIRECT_URL: http://localhost:8080/auth/github/callback
+      GATEWAY_TOKENSVC_CLIENT_CERT: /run/secrets/gateway.pem
+      GATEWAY_TOKENSVC_CLIENT_KEY: /run/secrets/gateway.key
+      GATEWAY_TOKENSVC_CA: /run/secrets/ca.pem
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

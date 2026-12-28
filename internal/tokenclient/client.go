@@ -2,12 +2,12 @@ package tokenclient
 
 import (
 	"context"
-	"fmt"
+	"crypto/tls"
 	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 
 	tokenv1 "github.com/SephirothGit/auth-gateway/api/gen/token/v1"
 )
@@ -24,10 +24,10 @@ type Client struct {
 	api  tokenv1.TokenServiceClient
 }
 
-func Dial(addr string) (*Client, error) {
-	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+func Dial(addr string, tlsConf *tls.Config) (*Client, error) {
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(credentials.NewTLS(tlsConf)))
 	if err != nil {
-		return nil, fmt.Errorf("tokenclient: dial: %w", err)
+		return nil, err
 	}
 	return &Client{conn: conn, api: tokenv1.NewTokenServiceClient(conn)}, nil
 }

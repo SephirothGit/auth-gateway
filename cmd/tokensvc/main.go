@@ -2,6 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"os"
@@ -9,6 +13,7 @@ import (
 	"syscall"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 
 	tokenv1 "github.com/SephirothGit/auth-gateway/api/gen/token/v1"
 	"github.com/SephirothGit/auth-gateway/internal/config"
@@ -52,7 +57,27 @@ func run(log *slog.Logger) error {
 		return err
 	}
 
-	srv := grpc.NewServer()
+	cert, err := tls.LoadX509KeyPair(cfg.TLSCert, cfg.TLSKey)
+	if err != nil {
+		return fmt.Errorf("load tokensvc cert: %w", err)
+	}
+	caPEM, err := os.ReadFile(cfg.TLSClientCA)
+	if err != nil {
+		return fmt.Errorf("read ca: %w", err)
+	}
+	caPool := x509.NewCertPool()
+	if !caPool.AppendCertsFromPEM(caPEM) {
+		return errors.New("ca: no valid certificates in file")
+	}
+
+	creds := credentials.NewTLS(&tls.Config{
+		Certificates: []tls.Certificate{cert},
+		ClientCAs:    caPool,
+		ClientAuth:   tls.RequireAndVerifyClientCert,
+		MinVersion:   tls.VersionTLS13,
+	})
+
+	srv := grpc.NewServer(grpc.Creds(creds))
 	tokenv1.RegisterTokenServiceServer(srv, tokensvc.NewGRPCServer(svc, signer, log))
 
 	go func() {

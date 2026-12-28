@@ -2,7 +2,10 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -51,7 +54,26 @@ func run(log *slog.Logger) error {
 	}
 	defer rdb.Close()
 
-	tokens, err := tokenclient.Dial(cfg.TokenSvcAddr)
+	clientCert, err := tls.LoadX509KeyPair(cfg.TokenSvcCert, cfg.TokenSvcKey)
+	if err != nil {
+		return fmt.Errorf("load gateway client cert: %w", err)
+	}
+	caPEM, err := os.ReadFile(cfg.TokenSvcCA)
+	if err != nil {
+		return fmt.Errorf("read ca: %w", err)
+	}
+	caPool := x509.NewCertPool()
+	if !caPool.AppendCertsFromPEM(caPEM) {
+		return errors.New("ca: no valid certificates in file")
+	}
+	tlsConf := &tls.Config{
+		Certificates: []tls.Certificate{clientCert},
+		RootCAs:      caPool,
+		ServerName:   cfg.TokenSvcServerName,
+		MinVersion:   tls.VersionTLS13,
+	}
+
+	tokens, err := tokenclient.Dial(cfg.TokenSvcAddr, tlsConf)
 	if err != nil {
 		return err
 	}

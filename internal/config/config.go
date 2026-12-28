@@ -26,6 +26,11 @@ type Gateway struct {
 	GitHubRedirectURL  string `env:"GITHUB_REDIRECT_URL"`
 
 	AllowedOrigins []string `env:"ALLOWED_ORIGINS" envSeparator:"," envDefault:"http://localhost:8080"`
+
+	TokenSvcCert       string `env:"TOKENSVC_CLIENT_CERT,required,notEmpty"`
+	TokenSvcKey        string `env:"TOKENSVC_CLIENT_KEY,required,notEmpty"`
+	TokenSvcCA         string `env:"TOKENSVC_CA,required,notEmpty"`
+	TokenSvcServerName string `env:"TOKENSVC_SERVER_NAME" envDefault:"tokensvc"`
 }
 
 func (c *Gateway) GitHubEnabled() bool {
@@ -51,6 +56,9 @@ type TokenSvc struct {
 	Audience       string        `env:"AUDIENCE" envDefault:"auth-gateway-api"`
 	AccessTTL      time.Duration `env:"ACCESS_TTL" envDefault:"10m"`
 	RefreshTTL     time.Duration `env:"REFRESH_TTL" envDefault:"720h"`
+	TLSCert        string        `env:"TLS_CERT,required,notEmpty"`
+	TLSKey         string        `env:"TLS_KEY,required,notEmpty"`
+	TLSClientCA    string        `env:"TLS_CLIENT_CA,required,notEmpty"`
 }
 
 func LoadTokenSvc() (*TokenSvc, error) {
