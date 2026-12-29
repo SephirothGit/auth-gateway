@@ -49,16 +49,17 @@ func LoadGateway() (*Gateway, error) {
 }
 
 type TokenSvc struct {
-	GRPCAddr       string        `env:"GRPC_ADDR" envDefault:":9090"`
-	DatabaseURL    string        `env:"DATABASE_URL,required,notEmpty"`
-	SigningKeyPath string        `env:"SIGNING_KEY_PATH,required,notEmpty"`
-	Issuer         string        `env:"ISSUER" envDefault:"auth-gateway"`
-	Audience       string        `env:"AUDIENCE" envDefault:"auth-gateway-api"`
-	AccessTTL      time.Duration `env:"ACCESS_TTL" envDefault:"10m"`
-	RefreshTTL     time.Duration `env:"REFRESH_TTL" envDefault:"720h"`
-	TLSCert        string        `env:"TLS_CERT,required,notEmpty"`
-	TLSKey         string        `env:"TLS_KEY,required,notEmpty"`
-	TLSClientCA    string        `env:"TLS_CLIENT_CA,required,notEmpty"`
+	GRPCAddr        string        `env:"GRPC_ADDR" envDefault:":9090"`
+	DatabaseURL     string        `env:"DATABASE_URL,required,notEmpty"`
+	SigningKeyPath  string        `env:"SIGNING_KEY_PATH,required,notEmpty"`
+	Issuer          string        `env:"ISSUER" envDefault:"auth-gateway"`
+	Audience        string        `env:"AUDIENCE" envDefault:"auth-gateway-api"`
+	AccessTTL       time.Duration `env:"ACCESS_TTL" envDefault:"10m"`
+	RefreshTTL      time.Duration `env:"REFRESH_TTL" envDefault:"720h"`
+	TLSCert         string        `env:"TLS_CERT,required,notEmpty"`
+	TLSKey          string        `env:"TLS_KEY,required,notEmpty"`
+	TLSClientCA     string        `env:"TLS_CLIENT_CA,required,notEmpty"`
+	CleanupInterval time.Duration `env:"CLEANUP_INTERVAL" envDefault:"1h"`
 }
 
 func LoadTokenSvc() (*TokenSvc, error) {

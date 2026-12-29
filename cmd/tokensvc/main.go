@@ -52,6 +52,8 @@ func run(log *slog.Logger) error {
 	signer := jwtutil.NewSigner(priv, cfg.Issuer, cfg.Audience, cfg.AccessTTL)
 	svc := tokensvc.NewService(pool, signer, cfg.RefreshTTL)
 
+	go tokensvc.RunCleanup(ctx, pool, cfg.CleanupInterval, log)
+
 	lis, err := net.Listen("tcp", cfg.GRPCAddr)
 	if err != nil {
 		return err

@@ -61,6 +61,7 @@ services:
       TOKENSVC_TLS_CERT: /run/secrets/tokensvc.pem
       TOKENSVC_TLS_KEY: /run/secrets/tokensvc.key
       TOKENSVC_TLS_CLIENT_CA: /run/secrets/ca.pem
+      TOKENSVC_CLEANUP_INTERVAL: 1h
     volumes:
       - ./jwt_ed25519.pem:/run/secrets/jwt_ed25519.pem:ro
       - ./certs/tokensvc.pem:/run/secrets/tokensvc.pem:ro
