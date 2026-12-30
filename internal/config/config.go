@@ -65,7 +65,7 @@ type TokenSvc struct {
 func LoadTokenSvc() (*TokenSvc, error) {
 	var c TokenSvc
 	if err := env.ParseWithOptions(&c, env.Options{Prefix: "TOKENSVC_"}); err != nil {
-		return nil, fmt.Errorf("parse tokensvc config %w", err)
+		return nil, fmt.Errorf("parse tokensvc config: %w", err)
 	}
 
 	if c.AccessTTL <= 0 || c.RefreshTTL <= c.AccessTTL {
