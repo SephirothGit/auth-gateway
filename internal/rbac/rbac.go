@@ -12,7 +12,6 @@ import (
 //go:embed model.conf
 var modelText string
 
-// Правила: роль, путь, метод
 var policies = [][3]string{
 	{"guest", "/healthz", "GET"},
 	{"guest", "/auth/register", "POST"},
@@ -26,7 +25,6 @@ var policies = [][3]string{
 	{"admin", "/admin/*", "PATCH"},
 }
 
-// Наследование: admin получает всё, что есть у user.
 var groupings = [][2]string{
 	{"admin", "user"},
 }
@@ -36,7 +34,6 @@ func loadModel() (model.Model, error) {
 	return model.NewModelFromString(text)
 }
 
-// NewEnforcer создаёт enforcer с хранением правил в БД.
 func NewEnforcer(adapter persist.Adapter) (*casbin.Enforcer, error) {
 	m, err := loadModel()
 	if err != nil {
@@ -49,7 +46,6 @@ func NewEnforcer(adapter persist.Adapter) (*casbin.Enforcer, error) {
 	return e, seed(e)
 }
 
-// NewMemoryEnforcer без базы, для тестов.
 func NewMemoryEnforcer() (*casbin.Enforcer, error) {
 	m, err := loadModel()
 	if err != nil {
@@ -62,7 +58,6 @@ func NewMemoryEnforcer() (*casbin.Enforcer, error) {
 	return e, seed(e)
 }
 
-// seed добавляет правила, которых ещё нет
 func seed(e *casbin.Enforcer) error {
 	for _, p := range policies {
 		if _, err := e.AddPolicy(p[0], p[1], p[2]); err != nil {
