@@ -2,6 +2,7 @@ package tokenclient
 
 import (
 	"context"
+	"crypto/ed25519"
 	"crypto/tls"
 	"time"
 
@@ -65,4 +66,16 @@ func toPair(t *tokenv1.TokenPair) *Pair {
 		AccessExpiresAt:  t.GetAccessExpiresAt().AsTime(),
 		RefreshExpiresAt: t.GetRefreshExpiresAt().AsTime(),
 	}
+}
+
+func (c *Client) PublicKeys(ctx context.Context) (map[string]ed25519.PublicKey, error) {
+	resp, err := c.api.GetPublicKeys(ctx, &tokenv1.GetPublicKeysRequest{})
+	if err != nil {
+		return nil, err
+	}
+	keys := make(map[string]ed25519.PublicKey, len(resp.Keys))
+	for _, k := range resp.Keys {
+		keys[k.Kid] = ed25519.PublicKey(k.PublicKey)
+	}
+	return keys, nil
 }

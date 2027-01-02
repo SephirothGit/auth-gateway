@@ -3,6 +3,7 @@ package httpapi
 import (
 	"errors"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -14,12 +15,23 @@ import (
 // authorize определяет роль по сессии или guest, проверяет доступ через Casbin
 func (s *Server) authorize(c *gin.Context) {
 	role := "guest"
-	if id, err := c.Cookie(cookieName); err == nil {
+
+	if h := c.GetHeader("Authorization"); strings.HasPrefix(h, "Bearer ") {
+		claims, err := s.opts.Verifier.Verify(strings.TrimPrefix(h, "Bearer "))
+		if err != nil {
+			abortJSON(c, http.StatusUnauthorized, "invalid token")
+			return
+		}
+		role = claims.Role
+		c.Set(ctxUserID, claims.Subject)
+
+	} else if id, err := c.Cookie(cookieName); err == nil {
 		d, err := s.sessions.Get(c.Request.Context(), id)
 		switch {
 		case err == nil:
 			role = d.Role
 			c.Set(ctxSession, d)
+			c.Set(ctxUserID, d.UserID.String())
 		case errors.Is(err, session.ErrNotFound):
 			s.clearCookie(c)
 		default:

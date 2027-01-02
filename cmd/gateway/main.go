@@ -16,6 +16,7 @@ import (
 	"github.com/SephirothGit/auth-gateway/internal/config"
 	"github.com/SephirothGit/auth-gateway/internal/db"
 	"github.com/SephirothGit/auth-gateway/internal/httpapi"
+	"github.com/SephirothGit/auth-gateway/internal/jwtutil"
 	"github.com/SephirothGit/auth-gateway/internal/oauthlogin"
 	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
 	"github.com/SephirothGit/auth-gateway/internal/rbac"
@@ -79,6 +80,13 @@ func run(log *slog.Logger) error {
 	}
 	defer tokens.Close()
 
+	keys, err := tokens.PublicKeys(ctx)
+	if err != nil {
+		return fmt.Errorf("load token public keys: %w", err)
+	}
+	verifier := jwtutil.NewVerifier("auth-gateway", "auth-gateway-api")
+	verifier.SetKeys(keys)
+
 	users := user.NewRepository(pool)
 	if err := user.BootstrapAdmin(ctx, users, cfg.AdminEmail, cfg.AdminPassword, log); err != nil {
 		return err
@@ -112,6 +120,7 @@ func run(log *slog.Logger) error {
 		RegisterIP:     ratelimit.New(rdb, "rl:register:ip:", 10, time.Hour),
 		GitHub:         github,
 		Enforcer:       enforcer,
+		Verifier:       verifier,
 	}, log)
 
 	srv := &http.Server{

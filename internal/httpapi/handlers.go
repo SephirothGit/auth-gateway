@@ -13,7 +13,7 @@ import (
 )
 
 type credentials struct {
-	Email string `json:"email" binding:"required"`
+	Email    string `json:"email" binding:"required"`
 	Password string `json:"password" binding:"required"`
 }
 
@@ -114,8 +114,12 @@ func (s *Server) logout(c *gin.Context) {
 }
 
 func (s *Server) logoutAll(c *gin.Context) {
-	sess := sessionFrom(c)
-	if err := s.sessions.DestroyAllForUser(c.Request.Context(), sess.UserID); err != nil {
+	id, ok := currentUserID(c)
+	if !ok {
+		abortJSON(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	if err := s.sessions.DestroyAllForUser(c.Request.Context(), id); err != nil {
 		s.internal(c, err)
 		return
 	}
@@ -124,10 +128,14 @@ func (s *Server) logoutAll(c *gin.Context) {
 }
 
 func (s *Server) me(c *gin.Context) {
-	sess := sessionFrom(c)
-	u, err := s.users.GetByID(c.Request.Context(), sess.UserID)
+	id, ok := currentUserID(c)
+	if !ok {
+		abortJSON(c, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	u, err := s.users.GetByID(c.Request.Context(), id)
 	if errors.Is(err, user.ErrNotFound) {
-		_ = s.sessions.DestroyAllForUser(c.Request.Context(), sess.UserID)
+		_ = s.sessions.DestroyAllForUser(c.Request.Context(), id)
 		s.clearCookie(c)
 		abortJSON(c, http.StatusUnauthorized, "unauthorized")
 		return
@@ -137,4 +145,14 @@ func (s *Server) me(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, toUserResponse(u))
+}
+
+// returns user_id from session or bearer token
+func currentUserID(c *gin.Context) (uuid.UUID, bool) {
+	v, ok := c.Get(ctxUserID)
+	if !ok {
+		return uuid.Nil, false
+	}
+	id, err := uuid.Parse(v.(string))
+	return id, err == nil
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/casbin/casbin/v2"
 	"github.com/gin-gonic/gin"
 
+	"github.com/SephirothGit/auth-gateway/internal/jwtutil"
 	"github.com/SephirothGit/auth-gateway/internal/oauthlogin"
 	"github.com/SephirothGit/auth-gateway/internal/ratelimit"
 	"github.com/SephirothGit/auth-gateway/internal/session"
@@ -18,6 +19,7 @@ import (
 const (
 	cookieName = "sid"
 	ctxSession = "session"
+	ctxUserID  = "user_id"
 )
 
 type Options struct {
@@ -29,6 +31,7 @@ type Options struct {
 	RegisterIP     *ratelimit.Limiter
 	GitHub         *oauthlogin.GitHub
 	Enforcer       *casbin.Enforcer
+	Verifier       *jwtutil.Verifier
 }
 
 type Server struct {
@@ -133,12 +136,6 @@ func (s *Server) requireSession(c *gin.Context) {
 }
 
 // Helpers
-
-func sessionFrom(c *gin.Context) *session.Data {
-	v, _ := c.Get(ctxSession)
-	d, _ := v.(*session.Data)
-	return d
-}
 
 func (s *Server) setCookie(c *gin.Context, id string) {
 	c.SetSameSite(http.SameSiteLaxMode)
